@@ -29,6 +29,9 @@ internal static class SettingNames
         ["scenery-packs"] = "Keep the photo scenery below airports",
         ["xplane-address"] = "X-Plane address",
         ["xplane-arguments"] = "X-Plane start options",
+        ["close-to-tray"] = "Close the application to minimize to the system tray",
+        ["minimize-on-startup"] = "After startup, minimize to the system tray",
+        ["start-on-boot"] = "Start on boot",
     };
 
     /// <summary>Settings the running streaming does not use: changing them never needs a restart.</summary>

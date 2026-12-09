@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Microsoft.Win32;
 using System.Globalization;
 using System.Windows.Input;
 using OrthoStreamXP.Setup;
@@ -82,6 +83,12 @@ internal sealed class SettingsViewModel : ObservableObject, IPage
 
         Other =
         [
+            Field("close-to-tray", "Close the application to minimize to the system tray",
+                "Keeps OrthoStreamXP running in the notification area when you close the window instead of stopping it.", FieldKind.Toggle, on: "on", off: "off"),
+            Field("minimize-on-startup", "After startup, minimize to the system tray",
+                "Hides the window into the system tray right after startup.", FieldKind.Toggle, on: "on", off: "off"),
+            Field("start-on-boot", "Start on boot",
+                "Starts OrthoStreamXP automatically when you sign in to Windows.", FieldKind.Toggle, on: "on", off: "off"),
             Field("scenery-packs", "Keep the photo scenery below airports and overlays",
                 "Moves the packages to the end of X-Plane's scenery_packs.ini at every start. Leave it on unless you order the list yourself.", FieldKind.Toggle, on: "on", off: "off"),
             Field("xplane-address", "X-Plane address", "Only needed when X-Plane runs on another PC.", FieldKind.Text, placeholder: "127.0.0.1:49000"),
@@ -649,6 +656,7 @@ internal sealed class SettingsViewModel : ObservableObject, IPage
     private void Save(string key, string? value)
     {
         _document.Set(key, value);
+        if (key == "start-on-boot") SyncStartOnBoot(string.Equals(value, "on", StringComparison.OrdinalIgnoreCase));
         SaveDocument();
     }
 
@@ -677,4 +685,22 @@ internal sealed class SettingsViewModel : ObservableObject, IPage
         "scenery-packs" => "on",
         _ => "",
     };
+
+    private static void SyncStartOnBoot(bool enabled)
+    {
+        const string runKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string valueName = "OrthoStreamXP";
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(runKeyPath, writable: true);
+        if (key is null) return;
+        if (enabled)
+        {
+            string? exePath = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exePath))
+                key.SetValue(valueName, $"\"{exePath}\"");
+        }
+        else
+        {
+            key.DeleteValue(valueName, throwOnMissingValue: false);
+        }
+    }
 }
