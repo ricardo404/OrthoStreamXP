@@ -74,19 +74,19 @@ internal sealed class MainViewModel : ObservableObject
         BuildScenery = new BuildSceneryViewModel(Mount, () => SettingsDocument.Load(SettingsDocument.DefaultPath).Get("xplane"), PackagesFolder,
             folder => Settings.PackagesFolder = folder, new SceneryBuildPreferencesStore(SceneryBuildPreferencesStore.DefaultPath));
         PackagesPage = new PackagesPageViewModel(Packages, BuildScenery);
+        HybridMap = new HybridMapViewModel(this);
         Scenery = new SceneryViewModel(Mount, () => SettingsDocument.Load(SettingsDocument.DefaultPath).Get("xplane"));
         Airports = new AirportsViewModel(Mount, () => SettingsDocument.Load(SettingsDocument.DefaultPath).Get("xplane"));
         About = new AboutViewModel();
-        Addons = new AddonsViewModel(MeshHttp, () => SettingsDocument.Load(SettingsDocument.DefaultPath).Get("xplane"), Path.Join(AppPaths.Root, "addons"));
         Navigation =
         [
             new NavItem("Home", "", Home),
             new NavItem("Settings", "", Settings),
             new NavItem("Cache", "", Cache),
             new NavItem("Packages", "", PackagesPage),
+            new NavItem("Hybrid Map", "\uE826", HybridMap),
             new NavItem("X-Plane Custom Scenery", "", Scenery),
             new NavItem("Airports", "", Airports),
-            new NavItem("Add-ons", "\uEA86", Addons),
             new NavItem("Log", "", LogPage),
             new NavItem("About", "", About),
         ];
@@ -115,12 +115,11 @@ internal sealed class MainViewModel : ObservableObject
     public BuildSceneryViewModel BuildScenery { get; }
     /// <summary>The Packages page: its Download and Build tabs.</summary>
     public PackagesPageViewModel PackagesPage { get; }
+    public HybridMapViewModel HybridMap { get; }
     /// <summary>X-Plane's scenery_packs.ini, to switch packages on or off.</summary>
     public SceneryViewModel Scenery { get; }
     /// <summary>Flattens the terrain under an airport, one at a time, and undoes it.</summary>
     public AirportsViewModel Airports { get; }
-    /// <summary>FlySimDev's plugins and liveries, to install into X-Plane.</summary>
-    public AddonsViewModel Addons { get; }
     public LogViewModel LogPage { get; }
     public AboutViewModel About { get; }
     public IReadOnlyList<NavItem> Navigation { get; }

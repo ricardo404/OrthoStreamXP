@@ -111,7 +111,7 @@ internal sealed class MountSession : IDisposable
         var textureOptions = new TextureOptions(_tiles?.Provider ?? "", s.Textures, s.DdsBuildWorkers, s.Background, s.ProvisionalLod, s.ProvisionalWait);
         var model = new PagingModel(s.PagingK);
         long fullTiles = TextureStreamer.BuildTiles(new TextureName(0, 0, "BI", 16), s.Textures.FetchZoom(16));
-        long fullAtOnce = Math.Max(1, Math.Min(buildMemory / TextureStreamer.BuildWeight(largest), s.BuildTiles / fullTiles));
+        long fullAtOnce = Math.Max(1, Math.Min(buildMemory / TextureStreamer.PooledBytes(largest), s.BuildTiles / fullTiles));
         long aheadAtOnce = Math.Max(1, Math.Min(fullAtOnce, TextureStreamer.AheadTiles(s.BuildTiles) / fullTiles));
         var streamingOptions = new StreamingOptions(s.NearWait, s.MaxWait, BuildMemoryBytes: buildMemory, BuildTiles: s.BuildTiles);
 
@@ -176,6 +176,10 @@ internal sealed class MountSession : IDisposable
             int? ahead = MemoryPressureMonitor.AheadBuildsAt(level);
             foreach (TextureStreamer streamer in streamers) streamer.HoldAhead(ahead);
         };
+        // When Windows runs short (X-Plane loading scenery): the kept build pictures are let go at once, not after their
+        // minute, and the builds ahead of X-Plane run fewer at a time, while its own reads go on as ever. The first check
+        // is an interval away, so the handler is in place before it.
+        _memory = new MemoryPressureMonitor(_buffers);
         PrefetchTarget[] targets = [.. _mounts.Where(m => m.Catalog is not null)
             .Select(m => new PrefetchTarget(m.Catalog!, m.Warmer is { } warmer ? warmer.Prefetch : m.Scheduler!.Prefetch))];
         if (s.TrackAircraft && targets.Length > 0)

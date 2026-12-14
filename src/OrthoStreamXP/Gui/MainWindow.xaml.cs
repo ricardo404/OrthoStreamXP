@@ -7,7 +7,9 @@ namespace OrthoStreamXP.Gui;
 internal sealed partial class MainWindow
 {
     private readonly MainViewModel _main;
+    private TrayIcon? _tray;
     private bool _closing;
+    private bool _startupTrayHandled;
 
     public MainWindow(MainViewModel main)
     {
@@ -23,6 +25,7 @@ internal sealed partial class MainWindow
         _main.Home.UpdateCheckReported += (_, message) =>
             MessageBox.Show(this, message, "OrthoStreamXP", MessageBoxButton.OK, MessageBoxImage.Information);
         var tray = new TrayIcon(this);
+        _tray = tray;
         _main.Home.XPlaneStarted += async (_, _) => await HandOverToXPlaneAsync(tray).ConfigureAwait(true);
         // The flight is over: back on the Home page, with Stop and (once stopped) the flight's report.
         _main.Home.XPlaneQuit += (_, _) =>
@@ -30,6 +33,14 @@ internal sealed partial class MainWindow
             if (IsVisible) return;
             _main.Show(_main.Home);
             tray.ShowWindow();
+        };
+        Loaded += (_, _) =>
+        {
+            if (_startupTrayHandled) return;
+            _startupTrayHandled = true;
+            SettingsDocument doc = SettingsDocument.Load(SettingsDocument.DefaultPath);
+            if (doc.GetBool("minimize-on-startup") == true)
+                tray.HideWindow();
         };
     }
 
@@ -62,15 +73,36 @@ internal sealed partial class MainWindow
             return;
         }
         _main.BuildScenery.SaveChoices();
-        if (_closing || _main.Mount.IsStopped) return;
+        bool exitRequested = _tray?.ExitRequested == true;
+        if (_closing || _main.Mount.IsStopped)
+        {
+            if (!_closing && !exitRequested && IsCloseToTrayEnabled())
+            {
+                e.Cancel = true;
+                _tray?.HideWindow();
+            }
+            return;
+        }
+        if (!exitRequested && IsCloseToTrayEnabled())
+        {
+            e.Cancel = true;
+            _tray?.HideWindow();
+            return;
+        }
         e.Cancel = true;
         if (_main.Mount.IsRunning && MessageBox.Show(this,
                 "OrthoStreamXP is running. If you close it, X-Plane loses the photo scenery.\n\nStop OrthoStreamXP and close?",
                 "OrthoStreamXP", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+        {
+            _tray?.ResetExitRequest();
             return;
+        }
         _closing = true;
         while (_main.Mount.State is MountState.Starting or MountState.Stopping) await Task.Delay(200).ConfigureAwait(true);
         await _main.Mount.StopAsync().ConfigureAwait(true);
         Close();
     }
+
+    private static bool IsCloseToTrayEnabled() =>
+        SettingsDocument.Load(SettingsDocument.DefaultPath).GetBool("close-to-tray") == true;
 }

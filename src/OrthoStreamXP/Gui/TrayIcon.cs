@@ -5,7 +5,7 @@ namespace OrthoStreamXP.Gui;
 
 /// <summary>
 /// The window's icon in the notification area, shown while the window is hidden (such as after it started X-Plane, so it
-/// does not stay in front of it). A click on it shows the window again. It goes when the window closes.
+/// does not stay in front of it) or minimized to tray. A click on it shows the window again. It goes when the window closes.
 /// </summary>
 internal sealed class TrayIcon : IDisposable
 {
@@ -15,6 +15,8 @@ internal sealed class TrayIcon : IDisposable
     private readonly System.Drawing.Icon _picture = LoadIcon();
     private bool _disposed;
 
+    public bool ExitRequested { get; private set; }
+
     public TrayIcon(Window window)
     {
         _window = window;
@@ -22,6 +24,7 @@ internal sealed class TrayIcon : IDisposable
         // Through the window, so closing while the scenery is mounted still asks first.
         _menu.Items.Add("Exit", null, (_, _) =>
         {
+            ExitRequested = true;
             ShowWindow();
             _window.Close();
         });
@@ -37,6 +40,8 @@ internal sealed class TrayIcon : IDisposable
         };
         _window.Closed += (_, _) => Dispose();
     }
+
+    public void ResetExitRequest() => ExitRequested = false;
 
     /// <summary>Whether the icon is in the notification area now.</summary>
     public bool IsShown => _icon.Visible;

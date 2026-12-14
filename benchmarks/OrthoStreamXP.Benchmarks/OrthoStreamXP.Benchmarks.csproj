@@ -20,4 +20,9 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="OrthoGlobalXP.Core">
+      <HintPath>..\..\lib\OrthoGlobalXP.Core\OrthoGlobalXP.Core.dll</HintPath>
+    </Reference>
+  </ItemGroup>
 </Project>
